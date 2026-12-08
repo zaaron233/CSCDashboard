@@ -546,12 +546,13 @@ function defaultActive(team,wt,agent){
   if(wt==="RMA White" || wt==="RMA Yellow") return ["Nancy","Joe"].includes(agent);
   return false;
 }
+let nextAgentId=1;
 let cfg=DATA.cfg.map(r=>{
   const team=r[1];
   const capability=Object.fromEntries(WORK_TYPES.map(w=>[w,defaultCapability(team,w)]));
   const active=Object.fromEntries(WORK_TYPES.map(w=>[w,defaultActive(team,w,r[0]) && capability[w]]));
   return {
-    Agent:r[0],
+    id:nextAgentId++, Agent:r[0],
     Team:team,
     includeCapacity:Number(r[2])>0,
     capability,
@@ -773,7 +774,7 @@ saveModal.onclick=()=>{
   const base=editIndex==null?null:cfg[editIndex];
   const capability=base?base.capability:Object.fromEntries(WORK_TYPES.map(w=>[w,defaultCapability(mTeam.value,w)]));
   const active=base?base.active:Object.fromEntries(WORK_TYPES.map(w=>[w,false]));
-  let o={Agent:mName.value||"New Agent",Team:mTeam.value,includeCapacity:mCapacity.value==="true",
+  let o={id:base?base.id:nextAgentId++,Agent:mName.value||"New Agent",Team:mTeam.value,includeCapacity:mCapacity.value==="true",
     capability,active,account:{user:mUser.value,email:mEmail.value,backend:mBackend.value}};
   if(editIndex==null)cfg.push(o);else cfg[editIndex]=o;
   modalBack.style.display="none";renderConfig();renderChecks();renderActions();
@@ -950,7 +951,18 @@ function metricCell(v,metric){
   const cls=v>0?"delta-pos":v<0?"delta-neg":"";
   return `<td class="${cls}">${v>0?"+":""}${v}</td>`;
 }
-function siteMatrix(data,dates,metric){
+const siteAssignments=new Map();
+function siteKey(type,r){return JSON.stringify([type,r.code,r.site]);}
+function escSite(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function eligibleSiteAgent(a,type){return type==='RMA Email'||!!a.capability[type];}
+for(const wk of Object.values(WEEK_DATA)) for(const [key,type] of [['white','RMA White'],['yellow','RMA Yellow'],['email','RMA Email']]) for(const r of wk[key]){const k=siteKey(type,r);if(!siteAssignments.has(k))siteAssignments.set(k,cfg.find(a=>a.Agent===r.agent)?.id??null);}
+function siteAgentSelect(r,type){
+ const k=siteKey(type,r), id=siteAssignments.get(k), current=cfg.find(a=>a.id===id), invalid=current&&!eligibleSiteAgent(current,type);
+ return `<select aria-label="Agent for ${escSite(r.site)}" data-site-key="${escSite(k)}" onchange="changeSiteAgent(this)" ${invalid?'style="border-color:#dc2626"':''}><option value="" ${!current?'selected':''}>Unassigned</option>${invalid?`<option selected disabled>${escSite(current.Agent)} (Capability required)</option>`:''}${cfg.filter(a=>eligibleSiteAgent(a,type)).map(a=>`<option value="${a.id}" ${a.id===id?'selected':''}>${escSite(a.Agent)}</option>`).join('')}</select>`;
+}
+function changeSiteAgent(el){const k=el.dataset.siteKey, old=cfg.find(a=>a.id===siteAssignments.get(k)), id=el.value?Number(el.value):null, next=cfg.find(a=>a.id===id), [type,code,site]=JSON.parse(k);if(id!==null&&(!next||!eligibleSiteAgent(next,type)))return;siteAssignments.set(k,id);const body=document.querySelector('#hist-config table tbody');if(body){const tr=body.insertRow(0);for(const v of [new Date().toLocaleString(),type+' / '+code+' / '+site,'Site Assignment',old?.Agent||'Unassigned',next?.Agent||'Unassigned','Demo Supervisor','Site assignment edit'])tr.insertCell().textContent=v;}if(type==='RMA Email')refreshEmailSiteRemaining();else refreshSiteRemaining();}
+window.changeSiteAgent=changeSiteAgent;
+function siteMatrix(data,dates,metric,type){
   let header1=`<tr><th rowspan="2">Agent</th><th rowspan="2">Code</th><th rowspan="2">Site</th>`;
   let header2=`<tr>`;
   if(metric==="Remaining"){
@@ -971,7 +983,7 @@ function siteMatrix(data,dates,metric){
         cells+=metricCell(ds[0],metric)+metricCell(ds[1],metric);
       }
     });
-    return `<tr><td>${r.agent}</td><td><b>${r.code}</b></td><td>${r.site}</td>${cells}</tr>`;
+    return `<tr><td>${siteAgentSelect(r,type)}</td><td><b>${r.code}</b></td><td>${r.site}</td>${cells}</tr>`;
   }).join("");
 
   let totals=[];
@@ -998,7 +1010,7 @@ function renderSiteRemainingSection(){
         <label>Metric</label><select onchange="selectedSiteMetric=this.value;refreshSiteRemaining()"><option ${selectedSiteMetric==="Remaining"?"selected":""}>Remaining</option><option ${selectedSiteMetric==="Delta Change"?"selected":""}>Delta Change</option></select>
       </div>
       <div class="weeknote">${wk.partial?"默认展示本周周一到截至今天的数据；未来日期不展示。":"历史周展示完整 Monday–Friday 数据。"}</div>
-      ${siteMatrix(wk[key],wk.dates,selectedSiteMetric)}
+      ${siteMatrix(wk[key],wk.dates,selectedSiteMetric,selectedSiteRma)}
     </div>
   </section>`;
 }
@@ -1018,7 +1030,7 @@ function renderRmaEmailSiteRemainingSection(){
         <label>Metric</label><select onchange="selectedEmailMetric=this.value;refreshEmailSiteRemaining()"><option ${selectedEmailMetric==="Remaining"?"selected":""}>Remaining</option><option ${selectedEmailMetric==="Delta Change"?"selected":""}>Delta Change</option></select>
       </div>
       <div class="weeknote">${wk.partial?"默认展示本周周一到截至今天的数据；未来日期不展示。":"历史周展示完整 Monday–Friday 数据。"}</div>
-      ${siteMatrix(wk.email,wk.dates,selectedEmailMetric)}
+      ${siteMatrix(wk.email,wk.dates,selectedEmailMetric,"RMA Email")}
     </div>
   </section>`;
 }
@@ -1054,7 +1066,7 @@ function renderDetails(){
   detailSections.innerHTML += renderSiteRemainingSection();
   detailSections.innerHTML += renderRmaEmailSiteRemainingSection();
 }
-document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));document.getElementById(b.dataset.page).classList.add("active")});
+document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));b.classList.add("active");if(["RMA Site Remaining","RMA Email Site Remaining"].includes(b.dataset.page))renderDetails();document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));document.getElementById(b.dataset.page).classList.add("active")});
 renderDetails();renderSummary();renderPies();renderMainHeat();renderChecks();renderConfig();
 
 document.querySelectorAll(".settings-tab").forEach(btn=>{
