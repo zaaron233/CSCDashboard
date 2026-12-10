@@ -133,7 +133,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
 </table>
 </div>
 <div class="panel" style="margin-top:14px"><h2>Daily Workload</h2><div class="small" style="margin-bottom:8px">汇总页不展示 Net Change；详细趋势放在对应 Work Type 页面。</div><table><thead><tr><th>Work Type</th><th>Today Volume / Pending</th><th>Completed</th><th>Due Today</th><th>Status</th></tr></thead><tbody id="summaryBody"></tbody></table></div>
-</div><div><div class="panel"><h2>Recommended Actions</h2><div id="actions"></div></div><div class="panel" style="margin-top:14px"><h2>RMA Due Today Collaboration</h2><div class="small">当天 Due Today：RS Completed / CS Support Completed / DS Assistance / Remaining</div><div class="pies" id="rmaPies"></div></div></div></div></section>
+</div><div><div class="panel"><h2>Recommended Actions</h2><div id="actions"></div></div><div class="panel" style="margin-top:14px"><h2>RMA Due Today Collaboration</h2><div class="small">当天 Due Today：Completed / Support Completed / Remaining</div><div class="pies" id="rmaPies"></div></div></div></div></section>
 
 <section id="heatmap" class="section"><div class="heat-layout"><div class="panel"><h2>Agent Workload Heatmap</h2><div class="small">每个小时展示该 Agent 的 <b>Weighted Workload Total</b>，由各 Work Type Count × Weight 汇总。Till Now 也可点击，用于查看截至目前累计排名与 Contribution Rate。</div><div class="heatwrap" style="margin-top:12px"><table class="heat"><thead id="heatHead"></thead><tbody id="heatBody"></tbody></table></div></div>
 <div class="panel analysis"><div class="small">Selected Hour Analysis</div><h3 id="selAgent"></h3><div class="small" id="selHour"></div><div class="metricgrid"><div class="metric"><div class="small">Selected Weighted Workload</div><strong id="selWorkload"></strong></div><div class="metric"><div class="small">Team Total In This Hour</div><strong id="teamTotal"></strong></div><div class="metric"><div class="small">Share of This Hour</div><strong id="share"></strong></div><div class="metric"><div class="small">Rank In This Hour</div><strong id="rank"></strong></div></div><div class="donut" id="shareDonut"><div class="donutcenter" id="donutText"></div></div><h3>Work Type Breakdown</h3><div class="breakdown"><div class="breakrow" style="font-weight:700;background:#f8fafc"><span>Work Type</span><span>Count / Weighted</span></div><div id="mainBreakdown"></div></div><h3 id="comparisonTitle">Comparison</h3><div id="rankList"></div></div></div></section>
@@ -154,7 +154,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
     <div>
       <h2>Agent Configuration Center</h2>
       <div class="small">
-        Capacity, Capability and Active Assignment are separate. <b>Include in Capacity</b> controls whether the Agent enters the Capacity Pool.
+        <b>Include in Capacity</b> is automatically derived from any Active Assignment.
         <b>Capability</b> means the Agent is qualified to handle a Work Type. <b>Active Assignment</b> means the Agent is actually assigned to it today / this week.
       </div>
     </div>
@@ -165,13 +165,13 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
 <div class="panel" style="margin-bottom:14px">
   <h3>Capability Configuration</h3>
   <div class="small" style="margin-bottom:8px">
-    Team defines primary responsibility only: CS → Call / LiveChat / HelpDesk; RS → RMA White / Yellow; DS → RMA assistance only.
+    Team is organizational metadata only. Agent Role determines priority within each tier.
     Capability determines what an Agent is qualified to handle and does <b>not</b> change the Agent’s 465 Capacity.
   </div>
   <div style="overflow:auto">
     <table>
       <thead><tr>
-        <th>Agent</th><th>Team</th><th>Include in Capacity</th><th>All Capabilities</th>
+        <th>Agent</th><th>Team</th><th>Agent Role</th><th>Include in Capacity</th><th>All Capabilities</th>
         <th>LiveChat</th><th>Call</th><th>HelpDesk</th><th>RMA White</th><th>RMA Yellow</th><th>Accounts</th>
       </tr></thead>
       <tbody id="configBody"></tbody>
@@ -229,8 +229,8 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
           <h3>Remaining Capacity Settings</h3>
           <table class="setting-table">
             <tr><td>Full-day Remaining Capacity</td><td><input type="number" value="465"></td></tr>
-            <tr><td>Include in Capacity</td><td><select><option selected>Any checked Agent (CS / RS / DS) contributes to checkpoint Capacity</option></select></td></tr>
-            <tr><td>Safe Utilization</td><td><input type="text" value="≤ 90%"></td></tr>
+            <tr><td>Include in Capacity</td><td><select><option selected>Automatically included when any Active Assignment is enabled</option></select></td></tr>
+            <tr><td>Low Utilization (also Safe)</td><td>&lt;70%</td></tr><tr><td>Safe Utilization</td><td><input type="text" value="≤ 90%"></td></tr>
             <tr><td>Warning Utilization</td><td><input type="text" value="> 90% and ≤ 100%"></td></tr>
             <tr><td>Over Capacity</td><td><input type="text" value="> 100%"></td></tr>
           </table>
@@ -270,7 +270,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
             <tr><td>Due Today</td><td><input type="text" value="Aging ≥ 48h"></td></tr>
             <tr><td>Due Soon</td><td><input type="text" value="24h ≤ Aging < 48h"></td></tr>
             <tr><td>Not Due Yet</td><td><input type="text" value="Aging < 24h"></td></tr>
-            <tr><td>RMA Coverage Status</td><td><select><option selected>Use Remaining + Due Today + DS Progress</option></select></td></tr>
+            
             <tr><td>Backlog Not Improving</td><td><input type="text" value="2 consecutive checkpoints"></td></tr>
           </table>
         </div>
@@ -278,46 +278,14 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
         <div id="action-settings" class="settings-pane">
           <h3>Action Rules</h3>
 
-          <div class="rulecard">
-            <h3>Cross-Work-Type Support</h3>
-            <div class="ruleline"><span>Source Low Load</span><input type="text" value="Actual / same-period Forecast ≤ 80%"></div>
-            <div class="ruleline"><span>Upper Bound Guardrail</span><select><option selected>Required</option><option>Not required</option></select></div>
-            <div class="ruleline"><span>Target Condition</span><select><option selected>Warning / Over</option><option>Warning only</option><option>Over only</option></select></div>
-            <div class="ruleline"><span>Agent Eligibility</span><select><option selected>Target Work Type enabled</option></select></div>
-            <div class="ruleline"><span>Source Safety</span><select><option selected>Must remain Safe after transfer</option></select></div>
-          </div>
-
-          <div class="rulecard">
-            <h3>Request DS Assistance</h3><div class="small" style="margin-bottom:8px">DS is not a general Cross-Work-Type candidate. DS is evaluated only for RMA White / Yellow after the internal CS / RS candidate simulation.</div>
-            <div class="ruleline"><span>RMA Status</span><select><option selected>Warning / Over</option></select></div>
-            <div class="ruleline"><span>RMA Workload Trigger</span><select><option selected>RMA White + RMA Yellow remaining workload only</option></select></div>
-            <div class="ruleline"><span>RMA Due Today Trigger</span><select><option selected>Due Today workload cannot finish today</option></select></div>
-            <div class="ruleline"><span>RMA Backlog Trigger</span><select><option selected>RMA backlog not improving for 2 checkpoints</option></select></div>
-          </div>
-
-          <div class="rulecard">
-            <h3>OT / Temporary Support</h3>
-            <div class="ruleline"><span>Capacity Trigger</span><select><option selected>CS Utilization > 100%</option></select></div>
-            <div class="ruleline"><span>After Reallocation</span><select><option selected>Still Over</option></select></div>
-            <div class="ruleline"><span>Completion Check</span><select><option selected>Cannot finish before Monitoring End</option></select></div>
-          </div>
-
-          <h3 style="margin-top:14px">Action Priority</h3>
-          <div class="priority-list">
-            <div class="priority-item"><span class="priority-num">1</span><div><b>Internal Agent Simulation</b><div class="small">优先内部重新分配 Capacity。</div></div></div>
-            <div class="priority-item"><span class="priority-num">2</span><div><b>Request DS Assistance</b><div class="small">Only after internal RMA-capable CS / RS Simulation still leaves an RMA gap; DS Assistance uses RMA White / Yellow workload only.</div></div></div>
-            <div class="priority-item"><span class="priority-num">3</span><div><b>OT / Temporary Support</b><div class="small">内部调配和 DS 支援仍无法覆盖时，补充额外 Remaining Capacity。</div></div></div>
-            <div class="priority-item"><span class="priority-num">4</span><div><b>No Action</b><div class="small">Capacity 与 Coverage 均正常。</div></div></div>
-          </div>
-        </div>
-
+          <div class="rulecard"><h3>Cross-Work-Type Support</h3><p>Target: HelpDesk / RMA White / RMA Yellow. Capability = Yes; Active Assignment = No.</p><p>Tier 1: Included → Tier 2: Not included. Agent → Supervisor → Manager within each tier. Source Safe ≤90% (including Low Utilization).</p><p>Call / LiveChat: Actual ≤ Lower = Safe; Lower &lt; Actual ≤ Upper = Warning; Actual &gt; Upper = Over. Same-period cumulative arrivals.</p></div><div class="rulecard"><h3>OT Needed</h3><p>Remaining actual gap after simulation; maximum 1 hour per person.</p></div></div>
         <div id="longterm-settings" class="settings-pane">
           <h3>Long-Term Review</h3>
           <table class="setting-table">
             <tr><td>Capacity Shortage Window</td><td><input type="text" value="3 complete weeks"></td></tr>
             <tr><td>Capacity Surplus Window</td><td><input type="text" value="6 complete weeks"></td></tr>
-            <tr><td>Minimum Qualifying Days</td><td><input type="text" value="TBD"></td></tr>
-            <tr><td>Warning / Over Day Ratio</td><td><input type="text" value="TBD"></td></tr>
+            <tr><td>Minimum Qualifying Days</td><td><input type="text" value="≥80%"></td></tr>
+            <tr><td>Capability Shortage</td><td>Available Capacity remains; all qualified available candidates evaluated; Coverage Gap remains.</td></tr><tr><td>Capacity Surplus</td><td>Utilization &lt;70% only.</td></tr>
           </table>
         </div>
       </div>
@@ -383,7 +351,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
         <tbody>
           <tr><td>11/18 · 07:00</td><td>4,883</td><td>4,040</td><td>82.7%</td><td>Warning</td><td>Safe</td><td>Cross-Work-Type Support</td><td>Call below expected; RMA White Warning</td></tr>
           <tr><td>11/18 · 12:30</td><td>2,136</td><td>1,854</td><td>86.8%</td><td>Warning</td><td>Safe</td><td>Cross-Work-Type Support</td><td>Available Remaining Capacity can support RMA</td></tr>
-          <tr><td>11/18 · 15:00</td><td>610</td><td>743</td><td>121.7%</td><td>Over</td><td>Warning</td><td>Request DS Assistance / OT</td><td>RMA Due Today remains high; Remaining Capacity Over</td></tr>
+          <tr><td>11/18 · 15:00</td><td>610</td><td>743</td><td>121.7%</td><td>Over</td><td>Warning</td><td>Cross-Work-Type Support / OT Needed</td><td>RMA Due Today remains high; Remaining Capacity Over</td></tr>
         </tbody>
       </table>
     </div>
@@ -432,7 +400,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
 </main>
 
 <div class="modalback" id="modalBack"><div class="modal"><h3 id="modalTitle">Agent Details</h3><div class="formgrid">
-<label>Agent Name</label><input id="mName"><label>Team</label><select id="mTeam"><option>CS</option><option>RS</option><option>DS</option></select><label>Include in Capacity</label><select id="mCapacity"><option value="true">Yes</option><option value="false">No</option></select>
+<label>Agent Name</label><input id="mName"><label>Team</label><select id="mTeam"><option>CS</option><option>RS</option><option>DS</option></select><label>Include in Capacity</label><select id="mCapacity" disabled><option value="true">Yes</option><option value="false">No</option></select>
 <label>LiveChat / HelpDesk Username</label><input id="mUser"><label>LiveChat / HelpDesk Email</label><input id="mEmail"><label>Backend Account</label><input id="mBackend">
 </div><div class="modalfoot"><button class="btn" id="cancelModal">Cancel</button><button class="btn primary" id="saveModal">Save</button></div></div></div>
 
@@ -551,10 +519,12 @@ let cfg=DATA.cfg.map(r=>{
   const team=r[1];
   const capability=Object.fromEntries(WORK_TYPES.map(w=>[w,defaultCapability(team,w)]));
   const active=Object.fromEntries(WORK_TYPES.map(w=>[w,defaultActive(team,w,r[0]) && capability[w]]));
+  if(["Sandra","Gilberto","Katya"].includes(r[0])) WORK_TYPES.forEach(w=>active[w]=false);
   return {
     id:nextAgentId++, Agent:r[0],
     Team:team,
-    includeCapacity:Number(r[2])>0,
+    Role: r[0]==="Sandra"?"Supervisor":r[0]==="Gilberto"?"Manager":"Agent",
+    includeCapacity:Object.values(active).some(Boolean),
     capability,
     active,
     account:{user:"",email:"",backend:""}
@@ -566,18 +536,16 @@ function badge(s){let c=s==="Safe"||s==="Low Load"||s==="In Range"?"safe":s==="W
 function heatClass(v,min,max){let p=max===min?0.5:(v-min)/(max-min);if(p>.8)return"h5";if(p>.6)return"h4";if(p>.4)return"h3";if(p>.2)return"h2";return"h1"}
 
 function getSimulationCandidates(target){
-  return cfg.filter(r=>
-    r.includeCapacity &&
-    r.Team!=="DS" &&
-    r.capability[target] &&
-    !r.active[target]
-  );
+  const roles={Agent:0,Supervisor:1,Manager:2};
+  return cfg.filter(r=>r.capability[target]&&!r.active[target]).sort((a,b)=>Number(b.includeCapacity)-Number(a.includeCapacity)||roles[a.Role]-roles[b.Role]);
 }
+const mockArrivals={Call:{actual:260,lower:230,upper:290},LiveChat:{actual:420,lower:350,upper:410}};
+function realtimeStatus(w){const d=mockArrivals[w];return d.actual>d.upper?"Over":d.actual>d.lower?"Warning":"Safe";}
 function renderSummary(){
   const d=DATA.details;
   const rows=[
-    ["LiveChat",d.LiveChat.today,d.LiveChat.completed,"—","In Range"],
-    ["Call",d.Call.today,d.Call.completed,"—","Low Load"],
+    ["LiveChat",d.LiveChat.today,d.LiveChat.completed,"—",realtimeStatus("LiveChat")],
+    ["Call",d.Call.today,d.Call.completed,"—",realtimeStatus("Call")],
     ["HelpDesk",d.HelpDesk.pending,d.HelpDesk.completed,d.HelpDesk.harddue,"Safe"],
     ["RMA White",d["RMA White"].pending,d["RMA White"].completed,d["RMA White"].harddue,"Warning"],
     ["RMA Yellow",d["RMA Yellow"].pending,d["RMA Yellow"].completed,d["RMA Yellow"].harddue,"Safe"],
@@ -587,35 +555,28 @@ function renderSummary(){
   renderActions();
 }
 function renderActions(){
-  const candidates=getSimulationCandidates("RMA White");
-  const preferred=candidates.filter(r=>r.Team==="CS"||r.Team==="RS").slice(0,3);
-  const names=preferred.length?preferred.map(r=>r.Agent).join(", "):"No eligible internal candidate";
-  actions.innerHTML=`
-    <div class="action">
-      <b>Internal Agent Simulation → RMA White</b>
-      <div class="small">RMA White is Warning. Candidate Pool requires Include in Capacity = Yes, RMA Capability = Yes and RMA Active = No. Eligible internal candidates: <b>${names}</b>.</div>
-    </div>
-    <div class="action">
-      <b>Simulation Rule</b>
-      <div class="small">Recommend an Agent only when moving that Agent keeps the Source Work Type Safe and improves the Target risk. Capability / Active Assignment changes focus, not the Agent’s 465 Capacity.</div>
-    </div>
-    <div class="action">
-      <b>Request DS Assistance</b>
-      <div class="small">Evaluate DS only if the internal RMA-capable CS / RS simulation still leaves an RMA White / Yellow gap. Non-RMA workload is excluded from the DS request.</div>
-    </div>`;
+  const c=DATA.checkpoints[2], rate=465*checkpointRate(c.name), cap=capacityAgentCount()*rate;
+  const target=document.getElementById('simTarget')?.value||'RMA White';
+  const candidates=getSimulationCandidates(target);
+  // Illustrative scenario inputs: no per-agent time allocation in source mock data.
+  const targetGap=Number(document.getElementById('simGap')?.value??180), release=Number(document.getElementById('simRelease')?.value??0);
+  let gap=Math.max(0,targetGap), overall=Math.max(0,c.workload-cap), extra=0; const moves=[];
+  for(const r of candidates){if(gap<=0)break;const amount=Math.min(gap,r.includeCapacity?Math.max(0,release-moves.filter(m=>m.tier===1).reduce((a,m)=>a+m.amount,0)):rate);if(amount<=0)continue;const tier=r.includeCapacity?1:2;moves.push({r,tier,amount});gap-=amount;if(tier===2)extra+=amount;}
+  overall=Math.max(0,c.workload-cap-extra);const remaining=Math.max(gap,overall), hourly=465/8;
+  actions.innerHTML=`<div class="action"><b>Call / LiveChat Status · mock cumulative arrivals</b><div>Call ${badge(realtimeStatus('Call'))} · LiveChat ${badge(realtimeStatus('LiveChat'))}</div></div><div class="action"><b>Cross-Work-Type Support · scenario preview</b><div class="small">Illustrative inputs; shared Tier 1 releasable capacity must already satisfy Source Safe. Tier 2 uses remaining scheduled time. No automatic configuration changes.</div><label>Target <select id="simTarget" onchange="renderActions()">${['HelpDesk','RMA White','RMA Yellow'].map(w=>`<option ${w===target?'selected':''}>${w}</option>`).join('')}</select></label> <label>Coverage Gap <input id="simGap" type="number" min="0" value="${targetGap}" onchange="renderActions()" style="width:75px"></label> <label>Safe releasable Capacity <input id="simRelease" type="number" min="0" value="${release}" onchange="renderActions()" style="width:75px"></label><div class="small">${candidates.map(r=>`${r.Agent} (Tier ${r.includeCapacity?1:2}, ${r.Role})`).join(' · ')||'No eligible candidate'}</div>${moves.map(m=>`<div>Tier ${m.tier}: ${m.r.Agent} → ${target} · ${m.amount.toFixed(1)}</div>`).join('')}<div>Remaining Coverage Gap: ${gap.toFixed(1)} · Overall Gap: ${overall.toFixed(1)}</div></div><div class="action"><b>${remaining>0?'OT Needed':'No Action'}</b><div>${remaining>0?`Remaining gap ${remaining.toFixed(1)}; estimated ${ (remaining/hourly).toFixed(2)} hours, at least ${Math.ceil(remaining/hourly)} eligible people (max 1h/person). Availability not confirmed.`:'No remaining gap in this scenario.'}</div></div>`;
 }
 function renderPies(){
   const colors=["#2563eb","#0f766e","#7c3aed","#dbe3ee"];
   rmaPies.innerHTML=Object.entries(DATA.hardDue).map(([wt,o])=>{
-    const vals=[o["RS Completed"]||0,o["CS Support"]||0,o["DS Assistance"]||0,o.Remaining||0];
+    const vals=[o["RS Completed"]||0,(o["CS Support"]||0)+(o["DS Assistance"]||0),0,o.Remaining||0];
     const tot=vals.reduce((a,b)=>a+b,0)||1;
     const p1=vals[0]/tot*100,p2=(vals[0]+vals[1])/tot*100,p3=(vals[0]+vals[1]+vals[2])/tot*100;
     return `<div class="piecard"><b>${wt}</b>
       <div class="pie" style="background:conic-gradient(${colors[0]} 0 ${p1}%,${colors[1]} ${p1}% ${p2}%,${colors[2]} ${p2}% ${p3}%,${colors[3]} ${p3}% 100%)"></div>
       <div class="legendrow">
-        <span><i class="dot" style="background:${colors[0]}"></i>RS ${vals[0]}</span>
-        <span><i class="dot" style="background:${colors[1]}"></i>CS Support ${vals[1]}</span>
-        <span><i class="dot" style="background:${colors[2]}"></i>DS ${vals[2]}</span>
+        <span><i class="dot" style="background:${colors[0]}"></i>Direct Completed ${vals[0]}</span>
+        <span><i class="dot" style="background:${colors[1]}"></i>Support Completed ${vals[1]}</span>
+        
         <span><i class="dot" style="background:${colors[3]}"></i>Remaining ${vals[3]}</span>
       </div>
     </div>`;
@@ -677,11 +638,11 @@ function renderOverviewChecks(){
   if(!targets.length)return;
   const rows=DATA.checkpoints.map(c=>{
     const cap=included*465*checkpointRate(c.name);
-    const util=cap?c.workload/cap*100:0,avail=Math.max(0,cap-c.workload),status=util>100?"Over":util>=90?"Warning":"Safe";
+    const util=cap?c.workload/cap*100:(c.workload>0?Infinity:0),avail=Math.max(0,cap-c.workload),status=util>100?"Over":util>90?"Warning":"Safe";
     return `<tr>
       <td><b>${c.name}</b></td><td>${included}</td><td>${Math.round(cap).toLocaleString()}</td>
       <td>${Math.round(c.workload).toLocaleString()}</td><td>${util.toFixed(1)}%</td>
-      <td>${Math.round(avail).toLocaleString()}</td><td>${badge(status)}</td>
+      <td>${Math.round(avail).toLocaleString()}</td><td>${badge(status)}${util<70?' <span class="small">Low Utilization</span>':''}</td>
     </tr>`;
   }).join("");
   targets.forEach(body=>body.innerHTML=rows);
@@ -690,7 +651,7 @@ function renderChecks(){
   renderOverviewChecks();
   const included=capacityAgentCount();
   checks.innerHTML=DATA.checkpoints.map(c=>{
-    const cap=included*465*checkpointRate(c.name),util=cap?c.workload/cap*100:0,avail=Math.max(0,cap-c.workload),gap=Math.max(0,c.workload-cap);
+    const cap=included*465*checkpointRate(c.name),util=cap?c.workload/cap*100:(c.workload>0?Infinity:0),avail=Math.max(0,cap-c.workload),gap=Math.max(0,c.workload-cap);
     return `<div class="checkpoint"><b>${c.name}</b>
       <div class="kv"><span>Included Capacity Agents</span><strong>${included}</strong></div>
       <div class="kv"><span>Remaining Capacity</span><strong>${Math.round(cap).toLocaleString()}</strong></div>
@@ -698,7 +659,7 @@ function renderChecks(){
       <div class="kv"><span>Utilization</span><strong>${util.toFixed(1)}%</strong></div>
       <div class="kv"><span>Available Capacity</span><strong>${Math.round(avail).toLocaleString()}</strong></div>
       <div class="kv"><span>Capacity Gap</span><strong>${Math.round(gap).toLocaleString()}</strong></div>
-      ${badge(util>100?"Over":util>=90?"Warning":"Safe")}
+      ${badge(util>100?"Over":util>90?"Warning":"Safe")}${util<70?' <span class="small">Low Utilization</span>':''}
     </div>`;
   }).join("");
 }
@@ -713,7 +674,7 @@ function setAllCapabilities(i,checked){
 }
 window.setAllCapabilities=setAllCapabilities;
 
-function allActiveSelected(r){return WORK_TYPES.filter(w=>r.capability[w]).every(w=>r.active[w]);}
+function allActiveSelected(r){return WORK_TYPES.some(w=>r.capability[w])&&WORK_TYPES.filter(w=>r.capability[w]).every(w=>r.active[w]);}
 function setAllActive(i,checked){
   WORK_TYPES.forEach(w=>cfg[i].active[w]=checked && cfg[i].capability[w]);
   renderConfig();renderActions();
@@ -737,10 +698,11 @@ function teamOptions(team){
   return ["CS","RS","DS"].map(t=>`<option ${team===t?"selected":""}>${t}</option>`).join("");
 }
 function renderConfig(){
+  cfg.forEach(r=>r.includeCapacity=Object.values(r.active).some(Boolean));renderChecks();
   configBody.innerHTML=cfg.map((r,i)=>`<tr>
     <td><button class="link" onclick="openAgent(${i})">${r.Agent}</button></td>
     <td><select onchange="cfg[${i}].Team=this.value;renderConfig();renderActions()">${teamOptions(r.Team)}</select></td>
-    <td style="text-align:center"><input type="checkbox" ${r.includeCapacity?"checked":""} onchange="cfg[${i}].includeCapacity=this.checked;renderChecks();renderActions()"></td>
+    <td><select onchange="cfg[${i}].Role=this.value;renderActions()">${["Agent","Supervisor","Manager"].map(x=>`<option ${r.Role===x?"selected":""}>${x}</option>`).join("")}</select></td><td style="text-align:center"><input type="checkbox" disabled ${r.includeCapacity?"checked":""}></td>
     <td style="text-align:center"><input type="checkbox" ${allCapabilitiesSelected(r)?"checked":""} onchange="setAllCapabilities(${i},this.checked)"></td>
     ${WORK_TYPES.map(w=>`<td style="text-align:center"><input type="checkbox" ${r.capability[w]?"checked":""} onchange="setCapability(${i},'${w}',this.checked)"></td>`).join("")}
     <td><button class="btn" onclick="openAgent(${i})">Edit</button></td>
@@ -774,7 +736,7 @@ saveModal.onclick=()=>{
   const base=editIndex==null?null:cfg[editIndex];
   const capability=base?base.capability:Object.fromEntries(WORK_TYPES.map(w=>[w,defaultCapability(mTeam.value,w)]));
   const active=base?base.active:Object.fromEntries(WORK_TYPES.map(w=>[w,false]));
-  let o={id:base?base.id:nextAgentId++,Agent:mName.value||"New Agent",Team:mTeam.value,includeCapacity:mCapacity.value==="true",
+  let o={id:base?base.id:nextAgentId++,Agent:mName.value||"New Agent",Team:mTeam.value,Role:base?.Role||"Agent",includeCapacity:Object.values(active).some(Boolean),
     capability,active,account:{user:mUser.value,email:mEmail.value,backend:mBackend.value}};
   if(editIndex==null)cfg.push(o);else cfg[editIndex]=o;
   modalBack.style.display="none";renderConfig();renderChecks();renderActions();
@@ -1054,7 +1016,7 @@ function renderDetails(){
       </div>`;
     let detail="";
     if(d.kind==="realtime"){
-      detail=`<div class="detailgrid" style="margin-top:12px"><div class="panel"><h2>5-Day Forecast</h2><table><thead><tr><th>Date</th><th>Lower</th><th>Forecast</th><th>Upper</th></tr></thead><tbody>${d.forecast.map(r=>`<tr class="${r[0]==="2026-11-17"?"today":""}"><td>${r[0]}${r[0]==="2026-11-17"?'<span class="todaytag">Today</span>':""}</td><td>${r[1]}</td><td><b>${r[2]}</b></td><td>${r[3]}</td></tr>`).join("")}</tbody></table></div><div class="panel"><h2>Today</h2><div class="cards" style="grid-template-columns:1fr 1fr"><div class="card"><div class="label">Forecast</div><div class="value">${d.today}</div></div><div class="card"><div class="label">Completed</div><div class="value">${d.completed}</div></div></div></div></div>`;
+      detail=`<div class="detailgrid" style="margin-top:12px"><div class="panel"><h2>5-Day Forecast</h2><table><thead><tr><th>Date</th><th>Lower</th><th>Forecast</th><th>Upper</th></tr></thead><tbody>${d.forecast.map(r=>`<tr class="${r[0]==="2026-11-17"?"today":""}"><td>${r[0]}${r[0]==="2026-11-17"?'<span class="todaytag">Today</span>':""}</td><td>${r[1]}</td><td><b>${r[2]}</b></td><td>${r[3]}</td></tr>`).join("")}</tbody></table></div><div class="panel"><h2>Today</h2><div class="small">Mock cumulative arrivals: ${mockArrivals[wt].actual} · Lower ${mockArrivals[wt].lower} · Upper ${mockArrivals[wt].upper} · ${badge(realtimeStatus(wt))}</div><div class="cards" style="grid-template-columns:1fr 1fr"><div class="card"><div class="label">Forecast</div><div class="value">${d.today}</div></div><div class="card"><div class="label">Completed</div><div class="value">${d.completed}</div></div></div></div></div>`;
     } else {
       let mx=Math.max(...d.net.map(x=>x[1]));
       detail=`<div class="detailgrid" style="margin-top:12px"><div class="panel"><h2>Pending Trend</h2><div class="trendbox">${d.net.map(x=>`<div class="trendbar" style="height:${Math.max(20,x[1]/mx*135)}px"><span>${x[1]}</span><label>${x[0]}</label></div>`).join("")}</div></div><div class="panel"><h2>Today Detail</h2><div class="cards" style="grid-template-columns:1fr 1fr"><div class="card"><div class="label">Current Pending</div><div class="value">${d.pending}</div></div><div class="card"><div class="label">Due Today</div><div class="value">${d.harddue??"—"}</div></div></div><table style="margin-top:10px"><thead><tr><th>Checkpoint</th><th>Pending</th><th>Net Change</th></tr></thead><tbody>${d.net.map((x,i)=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${i===0?"—":(x[2]>0?"+":"")+x[2]}</td></tr>`).join("")}</tbody></table></div></div>`;
