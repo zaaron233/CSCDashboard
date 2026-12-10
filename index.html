@@ -116,9 +116,17 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
 .heatmap-datebar input[type="date"]{border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;background:#fff;color:#0f172a;font:inherit}
 .heatmap-datebar .history-note{font-size:11px;color:#64748b}
 
+
+.site-matrix thead tr:first-child .dayhead:not(:last-child),
+.site-matrix.date-three thead tr:nth-child(2) th:nth-child(3n):not(:last-child),
+.site-matrix.date-two thead tr:nth-child(2) th:nth-child(2n):not(:last-child),
+.site-matrix.date-three tbody tr:not(.sumrow) td:nth-child(3n+6):not(:last-child),
+.site-matrix.date-two tbody tr:not(.sumrow) td:nth-child(2n+5):not(:last-child),
+.site-matrix.date-three tbody tr.sumrow td:nth-child(3n+2):not(:nth-child(-n+2)):not(:last-child),
+.site-matrix.date-two tbody tr.sumrow td:nth-child(2n+2):not(:nth-child(-n+2)):not(:last-child){border-right:2px solid #94a3b8!important;}
 </style></head>
 <body>
-<aside class="sidebar"><div class="brand">Remaining Capacity Dashboard<small>Demo · V30</small></div>
+<aside class="sidebar"><div class="brand">CSC Dashboard<small>Demo · V32</small></div>
 <button class="nav active" data-page="overview">Overview</button><button class="nav" data-page="heatmap">Agent Workload Heatmap</button><button class="nav" data-page="capacity">Capacity Check</button><button class="nav" data-page="config">Agent Configuration Center</button><button class="nav" data-page="settings">Settings Center</button><button class="nav" data-page="history">History Center</button>
 <div class="navgroup">Work Types</div><button class="nav" data-page="LiveChat">LiveChat</button><button class="nav" data-page="Call">Call</button><button class="nav" data-page="HelpDesk">HelpDesk</button><button class="nav" data-page="RMA Tickets">RMA Tickets</button><button class="nav" data-page="RMA Site Remaining">RMA Site Remaining</button><button class="nav" data-page="RMA Email Site Remaining">RMA Email Site Remaining</button>
 </aside>
@@ -154,7 +162,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
     <div>
       <h2>Agent Configuration Center</h2>
       <div class="small">
-        <b>Include in Capacity</b> is automatically derived from any Active Assignment.
+        <b>Include in Capacity</b> follows Active Assignment. Use the checkbox to restore the last assignment (or a qualified default), or clear all assignments.
         <b>Capability</b> means the Agent is qualified to handle a Work Type. <b>Active Assignment</b> means the Agent is actually assigned to it today / this week.
       </div>
     </div>
@@ -229,7 +237,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;borde
           <h3>Remaining Capacity Settings</h3>
           <table class="setting-table">
             <tr><td>Full-day Remaining Capacity</td><td><input type="number" value="465"></td></tr>
-            <tr><td>Include in Capacity</td><td><select><option selected>Automatically included when any Active Assignment is enabled</option></select></td></tr>
+            <tr><td>Include in Capacity</td><td><select><option selected>Auto-linked; shortcut restores last or default Active Assignment</option></select></td></tr>
             <tr><td>Low Utilization (also Safe)</td><td>&lt;70%</td></tr><tr><td>Safe Utilization</td><td><input type="text" value="≤ 90%"></td></tr>
             <tr><td>Warning Utilization</td><td><input type="text" value="> 90% and ≤ 100%"></td></tr>
             <tr><td>Over Capacity</td><td><input type="text" value="> 100%"></td></tr>
@@ -561,9 +569,9 @@ function renderActions(){
   // Illustrative scenario inputs: no per-agent time allocation in source mock data.
   const targetGap=Number(document.getElementById('simGap')?.value??180), release=Number(document.getElementById('simRelease')?.value??0);
   let gap=Math.max(0,targetGap), overall=Math.max(0,c.workload-cap), extra=0; const moves=[];
-  for(const r of candidates){if(gap<=0)break;const amount=Math.min(gap,r.includeCapacity?Math.max(0,release-moves.filter(m=>m.tier===1).reduce((a,m)=>a+m.amount,0)):rate);if(amount<=0)continue;const tier=r.includeCapacity?1:2;moves.push({r,tier,amount});gap-=amount;if(tier===2)extra+=amount;}
+  for(const r of candidates){if(gap<=0)break;const amount=Math.min(gap,rate,r.includeCapacity?Math.max(0,release-moves.filter(m=>m.tier===1).reduce((a,m)=>a+m.amount,0)):rate);if(amount<=0)continue;const tier=r.includeCapacity?1:2;moves.push({r,tier,amount});gap-=amount;if(tier===2)extra+=amount;}
   overall=Math.max(0,c.workload-cap-extra);const remaining=Math.max(gap,overall), hourly=465/8;
-  actions.innerHTML=`<div class="action"><b>Call / LiveChat Status · mock cumulative arrivals</b><div>Call ${badge(realtimeStatus('Call'))} · LiveChat ${badge(realtimeStatus('LiveChat'))}</div></div><div class="action"><b>Cross-Work-Type Support · scenario preview</b><div class="small">Illustrative inputs; shared Tier 1 releasable capacity must already satisfy Source Safe. Tier 2 uses remaining scheduled time. No automatic configuration changes.</div><label>Target <select id="simTarget" onchange="renderActions()">${['HelpDesk','RMA White','RMA Yellow'].map(w=>`<option ${w===target?'selected':''}>${w}</option>`).join('')}</select></label> <label>Coverage Gap <input id="simGap" type="number" min="0" value="${targetGap}" onchange="renderActions()" style="width:75px"></label> <label>Safe releasable Capacity <input id="simRelease" type="number" min="0" value="${release}" onchange="renderActions()" style="width:75px"></label><div class="small">${candidates.map(r=>`${r.Agent} (Tier ${r.includeCapacity?1:2}, ${r.Role})`).join(' · ')||'No eligible candidate'}</div>${moves.map(m=>`<div>Tier ${m.tier}: ${m.r.Agent} → ${target} · ${m.amount.toFixed(1)}</div>`).join('')}<div>Remaining Coverage Gap: ${gap.toFixed(1)} · Overall Gap: ${overall.toFixed(1)}</div></div><div class="action"><b>${remaining>0?'OT Needed':'No Action'}</b><div>${remaining>0?`Remaining gap ${remaining.toFixed(1)}; estimated ${ (remaining/hourly).toFixed(2)} hours, at least ${Math.ceil(remaining/hourly)} eligible people (max 1h/person). Availability not confirmed.`:'No remaining gap in this scenario.'}</div></div>`;
+  actions.innerHTML=`<div class="action"><b>Call / LiveChat Status · mock cumulative arrivals</b><div>Call ${badge(realtimeStatus('Call'))} · LiveChat ${badge(realtimeStatus('LiveChat'))}</div></div><div class="action"><b>Cross-Work-Type Support · scenario preview</b><div class="small">Scenario preview · estimated headcount and available support based on mock capacity.</div><label>Target <select id="simTarget" onchange="renderActions()">${['HelpDesk','RMA White','RMA Yellow'].map(w=>`<option ${w===target?'selected':''}>${w}</option>`).join('')}</select></label> <label>Coverage Gap <input id="simGap" type="number" min="0" value="${targetGap}" onchange="renderActions()" style="width:75px"></label> <label>Safe releasable Capacity <input id="simRelease" type="number" min="0" value="${release}" onchange="renderActions()" style="width:75px"></label><div style="margin-top:10px;line-height:1.9"><div><b>Work Type Need Assistance:</b> ${target}</div><div><b>Agent Count Needed:</b> ${moves.length+(rate>0?Math.ceil(gap/rate):0)}</div><div><b>Available Agent:</b> ${moves.map(m=>m.r.Agent).join(', ')||'None'}</div></div><div>Remaining Coverage Gap: ${gap.toFixed(1)} · Overall Gap: ${overall.toFixed(1)}</div></div><div class="action"><b>${remaining>0?'OT Needed':'No Action'}</b><div>${remaining>0?`Remaining gap ${remaining.toFixed(1)}; estimated ${ (remaining/hourly).toFixed(2)} hours, at least ${Math.ceil(remaining/hourly)} eligible people (max 1h/person). Availability not confirmed.`:'No remaining gap in this scenario.'}</div></div>`;
 }
 function renderPies(){
   const colors=["#2563eb","#0f766e","#7c3aed","#dbe3ee"];
@@ -664,8 +672,20 @@ function renderChecks(){
   }).join("");
 }
 
+function rememberActive(r){if(WORK_TYPES.some(w=>r.active[w]))r.lastActive={...r.active};}
+function setIncluded(i,checked){
+ const r=cfg[i]; rememberActive(r);
+ if(!checked) WORK_TYPES.forEach(w=>r.active[w]=false);
+ else if(!WORK_TYPES.some(w=>r.active[w])){
+  WORK_TYPES.forEach(w=>r.active[w]=!!r.capability[w]&&!!r.lastActive?.[w]);
+  if(!WORK_TYPES.some(w=>r.active[w])) WORK_TYPES.forEach(w=>r.active[w]=!!r.capability[w]&&defaultActive(r.Team,w,r.Agent));
+  if(!WORK_TYPES.some(w=>r.active[w])){const w=WORK_TYPES.find(w=>r.capability[w]);if(w)r.active[w]=true;else alert('Enable at least one Work Type Capability first.');}
+ }
+ renderConfig();renderActions();
+}
 function allCapabilitiesSelected(r){return WORK_TYPES.every(w=>!!r.capability[w]);}
 function setAllCapabilities(i,checked){
+  rememberActive(cfg[i]);
   WORK_TYPES.forEach(w=>{
     cfg[i].capability[w]=checked;
     if(!checked) cfg[i].active[w]=false;
@@ -676,12 +696,14 @@ window.setAllCapabilities=setAllCapabilities;
 
 function allActiveSelected(r){return WORK_TYPES.some(w=>r.capability[w])&&WORK_TYPES.filter(w=>r.capability[w]).every(w=>r.active[w]);}
 function setAllActive(i,checked){
+  rememberActive(cfg[i]);
   WORK_TYPES.forEach(w=>cfg[i].active[w]=checked && cfg[i].capability[w]);
   renderConfig();renderActions();
 }
 window.setAllActive=setAllActive;
 
 function setCapability(i,wt,checked){
+  rememberActive(cfg[i]);
   cfg[i].capability[wt]=checked;
   if(!checked) cfg[i].active[wt]=false;
   renderConfig();renderActions();
@@ -689,6 +711,7 @@ function setCapability(i,wt,checked){
 window.setCapability=setCapability;
 
 function setActive(i,wt,checked){
+  rememberActive(cfg[i]);
   if(cfg[i].capability[wt]) cfg[i].active[wt]=checked;
   renderConfig();renderActions();
 }
@@ -702,7 +725,7 @@ function renderConfig(){
   configBody.innerHTML=cfg.map((r,i)=>`<tr>
     <td><button class="link" onclick="openAgent(${i})">${r.Agent}</button></td>
     <td><select onchange="cfg[${i}].Team=this.value;renderConfig();renderActions()">${teamOptions(r.Team)}</select></td>
-    <td><select onchange="cfg[${i}].Role=this.value;renderActions()">${["Agent","Supervisor","Manager"].map(x=>`<option ${r.Role===x?"selected":""}>${x}</option>`).join("")}</select></td><td style="text-align:center"><input type="checkbox" disabled ${r.includeCapacity?"checked":""}></td>
+    <td><select onchange="cfg[${i}].Role=this.value;renderActions()">${["Agent","Supervisor","Manager"].map(x=>`<option ${r.Role===x?"selected":""}>${x}</option>`).join("")}</select></td><td style="text-align:center"><input type="checkbox" ${r.includeCapacity?"checked":""} onchange="setIncluded(${i},this.checked)"></td>
     <td style="text-align:center"><input type="checkbox" ${allCapabilitiesSelected(r)?"checked":""} onchange="setAllCapabilities(${i},this.checked)"></td>
     ${WORK_TYPES.map(w=>`<td style="text-align:center"><input type="checkbox" ${r.capability[w]?"checked":""} onchange="setCapability(${i},'${w}',this.checked)"></td>`).join("")}
     <td><button class="btn" onclick="openAgent(${i})">Edit</button></td>
@@ -737,7 +760,7 @@ saveModal.onclick=()=>{
   const capability=base?base.capability:Object.fromEntries(WORK_TYPES.map(w=>[w,defaultCapability(mTeam.value,w)]));
   const active=base?base.active:Object.fromEntries(WORK_TYPES.map(w=>[w,false]));
   let o={id:base?base.id:nextAgentId++,Agent:mName.value||"New Agent",Team:mTeam.value,Role:base?.Role||"Agent",includeCapacity:Object.values(active).some(Boolean),
-    capability,active,account:{user:mUser.value,email:mEmail.value,backend:mBackend.value}};
+    capability,active,lastActive:base?.lastActive,account:{user:mUser.value,email:mEmail.value,backend:mBackend.value}};
   if(editIndex==null)cfg.push(o);else cfg[editIndex]=o;
   modalBack.style.display="none";renderConfig();renderChecks();renderActions();
 }
@@ -956,7 +979,7 @@ function siteMatrix(data,dates,metric,type){
       totals.push(...[0,1].map(i=>data.reduce((s,r)=>{const ds=deltaFor(r.values[d]);return s+Number(ds[i]||0)},0)));
     }
   });
-  return `<div class="site-matrix-wrap"><table class="site-matrix"><thead>${header1}${header2}</thead><tbody>${body}<tr class="sumrow"><td></td><td colspan="2">Total</td>${totals.map(v=>metric==="Remaining"?`<td>${v}</td>`:`<td class="${v>0?"delta-pos":v<0?"delta-neg":""}">${v>0?"+":""}${v}</td>`).join("")}</tr></tbody></table></div>`;
+  return `<div class="site-matrix-wrap"><table class="site-matrix ${metric==="Remaining"?"date-three":"date-two"}"><thead>${header1}${header2}</thead><tbody>${body}<tr class="sumrow"><td></td><td colspan="2">Total</td>${totals.map(v=>metric==="Remaining"?`<td>${v}</td>`:`<td class="${v>0?"delta-pos":v<0?"delta-neg":""}">${v>0?"+":""}${v}</td>`).join("")}</tr></tbody></table></div>`;
 }
 function weekOptions(){
   return Object.entries(WEEK_DATA).map(([k,v])=>`<option value="${k}" ${k===selectedWeek?"selected":""}>${v.label}</option>`).join("");
